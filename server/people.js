@@ -238,8 +238,12 @@ function register(r, S) {
   // Changing the role of someone who already is a member gives the school admin no access, so it stays direct.
   S.schoolSetClassRole = (me, t, cls, role) => {
     const classId = cls.id;
-    if (t.id === me.id) throw U.bad('Sebe do třídy přidat nemůžete.');
-    if (t.role !== 'student') throw U.bad('Do tříd patří jen studentské účty.');
+    // The owner may also be a student of one class (a pupil who runs the app for their own class). They can
+    // start an EMPTY class as its admin themself: there is nothing to read in it yet. A class that already has
+    // members they join like anyone else, by a request its class admin approves.
+    const selfOwner = t.id === me.id && me.role === 'owner';
+    if (t.id === me.id && !selfOwner) throw U.bad('Sebe do třídy přidat nemůžete.');
+    if (t.role !== 'student' && !selfOwner) throw U.bad('Do tříd patří jen studentské účty.');
     const before = db.get('SELECT * FROM memberships WHERE user_id = ? AND class_id = ?', t.id, classId);
     const isMember = before && before.status === 'approved';
     const hasAdmin = !!db.get("SELECT 1 FROM memberships WHERE class_id = ? AND status = 'approved' AND user_id != ?", classId, t.id);   // any members
@@ -254,6 +258,7 @@ function register(r, S) {
       S.notify([t.id], `Už nejste ve třídě ${cls.name}.`, '#/');
       return { ok: true };
     }
+    if (selfOwner && !isMember && hasAdmin && role !== 'remove') throw U.bad('Ve třídě už jsou členové. Přidejte se žádostí o připojení, kterou schválí správce třídy.');
     if (!isMember && hasAdmin) {
       db.tx(() => {
         db.run(`INSERT INTO memberships(user_id, class_id, role, status) VALUES(?, ?, 'member', 'pending')

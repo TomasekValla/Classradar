@@ -12,7 +12,10 @@ const jar = (ip = rndIp()) => { const cookies = new Map(); return async (m, p, b
 const ok = (c, m) => { console.log((c ? 'PASS ' : 'FAIL ') + m); if (!c) process.exitCode = 1; };
 const day = k => new Date(Date.now() + k * 86400000).toISOString().slice(0, 10);
 const stamp = Date.now();
-const login = async (email, pw) => { const j = jar(); await j('POST', '/api/login', { email, password: pw }); return j; };
+// security5 guesses student2's password 112 times on purpose; logins to it from a new browser are then slowed to
+// one per 15 seconds, so wait and try once more instead of failing.
+const login = async (email, pw) => { const j = jar(); try { await j('POST', '/api/login', { email, password: pw }); }
+  catch (e) { if (e.status !== 429) throw e; await new Promise(r => setTimeout(r, 16000)); await j('POST', '/api/login', { email, password: pw }); } return j; };
 const sch = await login('skola@classradar.test', 'schoolpass1'), adm = await login('predseda@classradar.test', 'adminpass1');
 const s1 = await login('student@classradar.test', 'studentpass1');
 const cid = (await adm('GET', '/api/me')).memberships[0].classId;

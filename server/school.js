@@ -88,7 +88,8 @@ function register(r, S) {
     const role = U.oneOf(ctx.body.role, ['admin', 'deputy', 'member'], 'Role');
     const t = userByEmailOrId(ctx.body);
     if (!t) throw U.notFound('Účet s tímhle e-mailem neexistuje. Ať se nejdřív zaregistruje.');
-    if (t.role === 'owner' || (t.role === 'school_admin' && me.role !== 'owner')) throw U.forbidden();
+    // Another owner is never changed from here; an owner may put themself into an empty class (see schoolSetClassRole).
+    if ((t.role === 'owner' && t.id !== me.id) || (t.role === 'school_admin' && me.role !== 'owner')) throw U.forbidden();
     const cls = db.get('SELECT * FROM classes WHERE id = ?', classId);
     return S.schoolSetClassRole(me, t, cls, role);
   });
