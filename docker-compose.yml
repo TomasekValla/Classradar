@@ -1,0 +1,29 @@
+# Settings that differ per server go into .env next to this file (see .env.example).
+services:
+  classradar:
+    build: .
+    image: classradar:local
+    container_name: ${CLASSRADAR_CONTAINER:-classradar}
+    restart: unless-stopped
+    ports:
+      - "${CLASSRADAR_BIND:-127.0.0.1}:${CLASSRADAR_PORT:-8080}:8080"
+    volumes:
+      - ./data:/app/data
+      - ./backups:/app/backups
+      - ./config.json:/app/config/config.json:ro
+    environment:
+      # Password of the SMTP mailbox for e-mails (verification, forgotten password). Set it in .env, never in config.json.
+      CLASSRADAR_SMTP_PASSWORD: ${CLASSRADAR_SMTP_PASSWORD:-}
+    # Hardening: read-only image, no Linux capabilities, no privilege escalation, bounded memory.
+    read_only: true
+    tmpfs:
+      - /tmp:size=64m
+    cap_drop:
+      - ALL
+    security_opt:
+      - no-new-privileges:true
+    mem_limit: 512m
+    pids_limit: 200
+    logging:
+      driver: json-file
+      options: { max-size: "5m", max-file: "3" }

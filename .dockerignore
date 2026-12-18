@@ -1,0 +1,9 @@
+# Never send local data, secrets or dev files into the image build
+data/
+backups/
+.env
+config.json
+seed-logins.json
+test/
+.git/
+*.log

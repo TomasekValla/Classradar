@@ -1,0 +1,8 @@
+{
+  "publicUrl": "https://classradar.example.com",
+  "schoolName": "",
+  "allowedEmailDomains": [],
+  "push": true,
+  "backupKeep": 14,
+  "backupHour": 3
+}

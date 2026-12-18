@@ -1,0 +1,7 @@
+node_modules/
+data/
+backups/
+config.json
+seed-logins.json
+*.log
+.env

@@ -1,0 +1,13 @@
+{
+  "name": "classradar",
+  "version": "1.0.0",
+  "description": "Tests, homework and the timetable of a school class in one calm place.",
+  "license": "AGPL-3.0-or-later",
+  "private": true,
+  "engines": { "node": ">=24" },
+  "scripts": {
+    "start": "node server/main.js",
+    "seed:demo": "node scripts/admin.js seed-demo --domain classradar.test --logins test/dev-logins.json",
+    "test": "node test/run.mjs"
+  }
+}
