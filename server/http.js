@@ -1,6 +1,7 @@
 'use strict';
 const fs = require('node:fs');
 const path = require('node:path');
+const crypto = require('node:crypto');
 const { HttpError } = require('./util');
 
 const TYPES = {
@@ -83,11 +84,41 @@ function send(res, status, body, headers = {}) {
   res.end(data);
 }
 
+// Fingerprint of everything in public/: the page loads code and styles from /r/<build>/..., so a new version
+// has new addresses. A proxy or CDN that forces long browser caching (Cloudflare's Browser Cache TTL does) can
+// then never leave anyone with an old or half old, half new app after an update.
+function buildId(rootAbs) {
+  const h = crypto.createHash('sha256');
+  const walk = dir => fs.readdirSync(dir, { withFileTypes: true }).sort((a, b) => a.name.localeCompare(b.name)).forEach(e => {
+    const p = path.join(dir, e.name);
+    if (e.isDirectory()) walk(p); else { h.update(path.relative(rootAbs, p)); h.update(fs.readFileSync(p)); }
+  });
+  walk(rootAbs);
+  return h.digest('hex').slice(0, 10);
+}
+
 function staticHandler(root) {
   const rootAbs = path.resolve(root);
+  const build = buildId(rootAbs);
+  // index.html with its code and style links pointing into the fingerprinted folder (made once at start).
+  const indexHtml = Buffer.from(fs.readFileSync(path.join(rootAbs, 'index.html'), 'utf8')
+    .replace(/(href|src)="(app\.css|js\/[a-z0-9.-]+\.js)(\?v=\d+)?"/g, (m, attr, file) => `${attr}="/r/${build}/${file}"`));
+  const indexEtag = `"i-${build}"`;
   return (req, res, pathname) => {
     if (req.method !== 'GET' && req.method !== 'HEAD') return false;
-    let rel = pathname === '/' ? '/index.html' : pathname;
+    if (pathname === '/' || pathname === '/index.html') {
+      const headers = { ...SECURITY_HEADERS, 'Content-Type': TYPES['.html'], 'Cache-Control': 'no-cache', ETag: indexEtag };
+      if (req.headers['if-none-match'] === indexEtag) { res.writeHead(304, headers); res.end(); return true; }
+      res.writeHead(200, { ...headers, 'Content-Length': indexHtml.length });
+      res.end(req.method === 'HEAD' ? undefined : indexHtml);
+      return true;
+    }
+    // /r/<build>/x: the file x. The current build may be cached for good; an older build number (a page
+    // opened before an update) still gets the current file, revalidated like any other.
+    let immutable = false;
+    const fp = /^\/r\/([0-9a-f]{1,16})(\/.*)$/.exec(pathname);
+    if (fp) { immutable = fp[1] === build; pathname = fp[2]; }
+    let rel = pathname;
     let file;
     try { file = path.resolve(rootAbs, '.' + decodeURIComponent(rel)); } catch { return false; }
     if (file.includes('\0')) return false;
@@ -103,7 +134,7 @@ function staticHandler(root) {
     const headers = {
       ...SECURITY_HEADERS,
       'Content-Type': TYPES[ext] || 'application/octet-stream',
-      'Cache-Control': noCache ? 'no-cache' : 'public, max-age=604800',
+      'Cache-Control': immutable ? 'public, max-age=31536000, immutable' : noCache ? 'no-cache' : 'public, max-age=604800',
       ETag: etag
     };
     if (req.headers['if-none-match'] === etag) { res.writeHead(304, headers); res.end(); return true; }

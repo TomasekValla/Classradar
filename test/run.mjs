@@ -15,7 +15,7 @@ const GROUPS = [
   { files: ['flow', 'security', 'security2', 'security3'], limits: { writesPerMinute: 5000, writesPerDay: 100000, readsPerMinute: 20000, statsCacheSeconds: 0 } },
   { files: ['notify'], limits: { writesPerMinute: 5000 } },
   { files: ['security4'], limits: { statsCacheSeconds: 0 } },   // otherwise the default limits, as a school would run it
-  { files: ['security5', 'pending', 'sessions', 'audit7', 'oral'], limits: { writesPerMinute: 5000, writesPerDay: 100000, statsCacheSeconds: 0 } },
+  { files: ['security5', 'pending', 'sessions', 'audit7', 'oral', 'assets'], limits: { writesPerMinute: 5000, writesPerDay: 100000, statsCacheSeconds: 0 } },
   { files: ['limits'], limits: { writesPerMinute: 40, readsPerMinute: 120, registrationsPerHour: 12 } },
   { files: ['cli'], limits: {} },
   { files: ['mail'], mail: true, limits: { writesPerMinute: 5000, statsCacheSeconds: 0 } }
