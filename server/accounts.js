@@ -187,7 +187,9 @@ function register(r, S) {
   S.sendMail = sendMail;
   // For the privacy texts: whether e-mails leave the server, and through whom (config mail.provider).
   const mailInfo = () => mailOn ? { provider: (config.mail && config.mail.provider) || '' } : null;
-  const siteInfo = () => ({ beta: config.beta, hosting: config.hosting, backupHour: config.backupDir ? config.backupHour : null });
+  const siteInfo = () => ({ beta: config.beta, hosting: config.hosting, backupHour: config.backupDir ? config.backupHour : null,
+    backupKeep: config.backupDir ? config.backupKeep : null, operator: config.operator || { name: '', contact: '' }, push: !!S.push,
+    termsVersion: U.TERMS_VERSION, mailProvider: mailOn ? (config.mail && config.mail.provider) || '' : null });
 
   // A token of its own kind: opening it only confirms the address, it can never set a password.
   function makeVerifyLink(userId) {
@@ -233,6 +235,7 @@ function register(r, S) {
     const name = U.personName(b.name);
     const pw = checkPassword(b.password);
     const classId = U.int(b.classId, { min: 1, field: 'Třída' });
+    if (!b.terms || !b.adult) throw U.bad('Bez souhlasu s upozorněním a potvrzení věku (nebo souhlasu zákonného zástupce) se zaregistrovat nejde.');
     // Only well-formed attempts count, so a stream of empty requests cannot block real registrations.
     if (limitedAddr('reg-try:' + ctx.ip, L.registrationsPerHour * 5, 3600000)) throw new U.HttpError(429, 'Z téhle sítě je teď moc registrací. Zkus to za hodinu.');
     if (!domainAllowed(email)) throw U.bad('Použij svůj školní e-mail.');
@@ -246,8 +249,9 @@ function register(r, S) {
     const user = db.tx(() => {
       if (db.get('SELECT 1 FROM users WHERE email = ?', email)) throw U.bad('Účet s tímto e-mailem už existuje. Přihlas se.');
       // With e-mail on, the class sees the request only after the address is confirmed.
-      const id = Number(db.run("INSERT INTO users(email, name, pass_hash, role, cal_token, email_unverified, want_class) VALUES(?, ?, ?, 'student', ?, ?, ?)",
-        email, name, hash, U.token(18), mailOn ? 1 : 0, mailOn ? classId : null).lastInsertRowid);
+      const id = Number(db.run("INSERT INTO users(email, name, pass_hash, role, cal_token, email_unverified, want_class, terms_ver, terms_at) VALUES(?, ?, ?, 'student', ?, ?, ?, ?, datetime('now'))",
+        email, name, hash, U.token(18), mailOn ? 1 : 0, mailOn ? classId : null, U.TERMS_VERSION).lastInsertRowid);
+      S.audit && S.audit({ id }, { target: id, text: `při registraci přijímá upozornění a podmínky (verze ${U.TERMS_VERSION}) a potvrzuje 18+ nebo souhlas zákonného zástupce` });
       const u = db.get('SELECT * FROM users WHERE id = ?', id);
       if (!mailOn) requestMembership(u, classId);
       return u;
@@ -446,7 +450,7 @@ function register(r, S) {
       : [];
     if (!u.cal_token) { u.cal_token = U.token(18); db.run('UPDATE users SET cal_token = ? WHERE id = ?', u.cal_token, u.id); }
     return {
-      user: { id: u.id, name: u.name, email: u.email, role: u.role, consentStats: !!u.consent_stats, consentDecided: !!u.consent_at, pendingDeletion: u.delete_requested_at || null, emailUnverified: S.needsVerify(u), betaPending: !!config.beta && !u.delete_requested_at && u.beta_ack !== config.beta },
+      user: { id: u.id, name: u.name, email: u.email, role: u.role, consentStats: !!u.consent_stats, consentDecided: !!u.consent_at, pendingDeletion: u.delete_requested_at || null, emailUnverified: S.needsVerify(u), betaPending: !!config.beta && !u.delete_requested_at && u.beta_ack !== config.beta, termsPending: !u.delete_requested_at && u.terms_ver !== U.TERMS_VERSION, termsAt: u.terms_at || null },
       memberships,
       teacherClasses,
       calUrl: u.delete_requested_at ? null : `${config.publicUrl}/cal/${u.cal_token}.ics`,

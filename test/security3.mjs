@@ -25,7 +25,7 @@ const id = e => cls.members.find(m => m.email === e).id;
 
 // H1: a school admin cannot put a (second) account into a class that has its own admin
 const alt = jar();
-await alt('POST', '/api/register', { email: `druhy.ucet${Date.now()}@classradar.test`, name: 'Druhý Účet', password: 'druhy-ucet-heslo', classId: (await alt('GET', '/api/public')).classes.find(c => c.id !== cid).id });
+await alt('POST', '/api/register', { terms: true, adult: true, email: `druhy.ucet${Date.now()}@classradar.test`, name: 'Druhý Účet', password: 'druhy-ucet-heslo', classId: (await alt('GET', '/api/public')).classes.find(c => c.id !== cid).id });
 const altId = (await alt('GET', '/api/me')).user.id;
 const r1 = await sch('POST', `/api/school/people/${altId}/class`, { classId: cid, role: 'member' });
 ok(r1.pending === true, 'school admin adding to a class with an admin only creates a request');
@@ -103,7 +103,7 @@ ok(ex.account && ex.account.email === 'student@classradar.test' && Array.isArray
 // Self-deletion with grace period
 const del2 = jar();
 const em = `smazat${Date.now()}@classradar.test`;
-await del2('POST', '/api/register', { email: em, name: 'Kdo Se Maže', password: 'smazat-heslo-1', classId: cid });
+await del2('POST', '/api/register', { terms: true, adult: true, email: em, name: 'Kdo Se Maže', password: 'smazat-heslo-1', classId: cid });
 await denied(del2('POST', '/api/me/delete', { password: 'spatne' }), 'deletion needs the right password');
 await del2('POST', '/api/me/delete', { password: 'smazat-heslo-1' });
 await denied(del2('GET', '/api/me/export').then(() => { throw Object.assign(new Error('session survived'), { status: 500 }); }), 'deletion ends the session');

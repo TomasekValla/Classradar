@@ -31,7 +31,7 @@ await denied(sch('GET', `/api/classes/${cid}/events`), 'school admin still canno
 // H2: pre-registered address of a future teacher
 const victim = `nova.ucitelka${Date.now()}@classradar.test`;
 const att = jar(ip());
-await att('POST', '/api/register', { email: victim, name: 'Útočník', password: 'utocnik-heslo-1', classId: cid });
+await att('POST', '/api/register', { terms: true, adult: true, email: victim, name: 'Útočník', password: 'utocnik-heslo-1', classId: cid });
 const added = await sch('POST', '/api/school/teachers', { name: 'Nová Učitelka', email: victim });
 ok(!!added.url, 'school admin gets a setup link for the teacher');
 await denied(att('GET', '/api/teacher/events'), 'attacker session is gone after promotion');
@@ -69,7 +69,7 @@ catch (e) { ok(false, 'account not locked by another IP (' + e.message + ')'); }
 
 // M7: repeated join requests do not spam the class admins
 const spam = jar(ip());
-await spam('POST', '/api/register', { email: `spam${Date.now()}@classradar.test`, name: 'Spammer', password: 'spam-heslo-123', classId: cid });
+await spam('POST', '/api/register', { terms: true, adult: true, email: `spam${Date.now()}@classradar.test`, name: 'Spammer', password: 'spam-heslo-123', classId: cid });
 const before = (await adm('GET', '/api/notifications')).items.length;
 for (let i = 0; i < 5; i++) await spam('POST', '/api/me/request', { classId: cid }).catch(() => {});
 const after = (await adm('GET', '/api/notifications')).items.length;

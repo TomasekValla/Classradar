@@ -159,6 +159,10 @@ function personName(v) {
 }
 module.exports.personName = personName;
 
+// Version of the risk notice and terms of use (public/js/views/legal.js). Every account accepts the current
+// version once; change this date whenever the text changes in substance, and everyone is asked again.
+module.exports.TERMS_VERSION = '2026-12-19';
+
 // Client network for rate limits: an IPv4 address as it is, an IPv6 address as its /64
 // (one customer owns the whole /64, so counting single IPv6 addresses would limit nothing).
 function clientNet(ip) {

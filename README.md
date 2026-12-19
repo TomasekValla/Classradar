@@ -6,7 +6,13 @@ Tests, homework and the timetable of a school class in one calm place. Made for 
 
 ## Status: closed beta
 
-Classradar is in a closed pilot with one school class. It works and is used every day, but it is still changing, and the hosted pilot is not open for sign-ups. You are welcome to read the code, run your own copy for your school and report problems in the issues.
+Classradar is about to start a closed pilot with one school class. It is still changing, and the hosted pilot is not open for sign-ups. You are welcome to read the code, run your own copy and report problems in the issues.
+
+## Disclaimer
+
+Classradar is a hobby project, made in free time, for fun and largely with the help of AI. It has not had any independent security audit and may contain bugs, including security bugs. It is not an official app of any school and is not affiliated with any school, school information system or other project.
+
+It is provided as is, without any warranty (see sections 15 and 16 of the [licence](LICENSE)). Whoever runs a copy is responsible for it and for the personal data in it. Every account has to accept a notice saying this before using the app (own risk; 18 or older, or a legal guardian agrees), and the app has its own terms and privacy pages. Use a password you use nowhere else.
 
 ## What it does
 

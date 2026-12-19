@@ -26,7 +26,7 @@ const s1 = await login('student', 'studentpass1');
 const cid = (await adm('GET', '/api/me')).memberships[0].classId;
 const classes = (await adm('GET', '/api/public')).classes;
 const join = async (email, name, classId = cid) => {
-  const j = jar(); await j('POST', '/api/register', { email, name, password: 'heslo-pro-test-1', classId });
+  const j = jar(); await j('POST', '/api/register', { terms: true, adult: true, email, name, password: 'heslo-pro-test-1', classId });
   const id = (await j('GET', '/api/me')).user.id; if (classId === cid) await adm('POST', `/api/classes/${cid}/members/${id}/approve`); return { j, id, email };
 };
 
@@ -91,7 +91,7 @@ if (friend) {
 // Empty or broken registration requests do not use up the address's registrations.
 const REG = '203.0.113.151';
 for (let i = 0; i < 305; i++) await code(jar(REG)('POST', '/api/register', {}));
-ok(await code(jar(REG)('POST', '/api/register', { email: `poctivy-${stamp}@classradar.test`, name: 'Poctivý Žák', password: 'heslo-pro-test-1', classId: cid })) === 200, 'after 305 broken registration requests an honest one from the same address still works');
+ok(await code(jar(REG)('POST', '/api/register', { terms: true, adult: true, email: `poctivy-${stamp}@classradar.test`, name: 'Poctivý Žák', password: 'heslo-pro-test-1', classId: cid })) === 200, 'after 305 broken registration requests an honest one from the same address still works');
 
 // At most 30 groups per class.
 let made = 0, last = 200;

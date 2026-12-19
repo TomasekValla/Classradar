@@ -1,4 +1,5 @@
 import { h } from '../ui.js';
+import { legalLine } from './legal.js';
 
 // Footer credit: plain text that crossfades into three badges when the mouse comes near.
 // Pointer movement only toggles a class on the credit elements, it never re-renders the app.
@@ -17,9 +18,11 @@ function svg(path, size, view, fill) {
   return s;
 }
 
+// Footers ('foot') get the one-line risk notice above the credit; the side navigation adds its own.
 export function credit(extraClass) {
   const ext = { target: '_blank', rel: 'noopener noreferrer' };
-  return h('div', { class: ['credit', extraClass] },
+  const line = extraClass === 'foot' ? legalLine() : null;
+  return [line, h('div', { class: ['credit', extraClass] },
     h('p', { class: 'creditline' }, 'Made by ', h('a', { href: 'https://tomasekvalla.cz', ...ext }, 'TomasekValla'), ' with ',
       h('a', { href: 'https://claude.ai', ...ext }, 'Claude Code'), ' • ', h('a', { href: SOURCE_URL, ...ext }, 'Check the source code on GitHub'),
       ' • ', h('a', { href: SOURCE_URL + '/blob/main/LICENSE', ...ext }, 'AGPL-3.0')),
@@ -36,7 +39,7 @@ export function credit(extraClass) {
       h('a', { class: 'vibe-badge', href: SOURCE_URL + '/blob/main/LICENSE', ...ext, 'aria-label': 'Licensed under AGPL-3.0' },
         h('span', { class: 'vibe-left' }, 'Licensed under'),
         h('span', { class: 'vibe-right vibe-lic' }, svg(SCALE_PATH, 15, '0 0 24 24', 'none'), 'AGPL-3.0')))
-  );
+  )];
 }
 
 export function initCredit() {

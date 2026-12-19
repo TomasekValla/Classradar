@@ -76,6 +76,16 @@ function loadConfig() {
   if (cfg.hosting !== undefined && !['school', 'private'].includes(cfg.hosting))
     throw new Error('config.json: "hosting" must be "school" or "private".');
   c.hosting = cfg.hosting || 'school';
+  // Who runs this copy of Classradar, named on the privacy page as the one responsible for the data:
+  // "operator": { "name": "...", "contact": "e-mail address or web page" }. Optional; without it the pages
+  // say "the operator of this server".
+  const op = cfg.operator && typeof cfg.operator === 'object' ? cfg.operator : {};
+  const opText = (v, key) => {
+    if (v === undefined || v === null || v === '') return '';
+    if (typeof v !== 'string' || v.length > 120 || /[\r\n<>]/.test(v)) throw new Error(`config.json: "operator.${key}" must be one line of plain text.`);
+    return v.trim();
+  };
+  c.operator = { name: opText(op.name, 'name'), contact: opText(op.contact, 'contact') };
   // Sending e-mail (verification, forgotten password, setup links). The password comes from the environment.
   if (cfg.mail !== undefined && cfg.mail !== null) {
     const m = cfg.mail;

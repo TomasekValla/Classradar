@@ -62,7 +62,7 @@ function banner() {
   const u = S.me && S.me.user;
   if (u) {
     // Logged in: this account is asked once. An account waiting for deletion is not asked anything.
-    if (u.consentDecided || u.pendingDeletion || u.betaPending) { closeBanner(); return; }   // the beta notice comes first
+    if (u.consentDecided || u.pendingDeletion || u.betaPending || u.termsPending) { closeBanner(); return; }   // the risk and beta notice comes first
     show('choice', [
       h('h2', null, 'Co ukládáme'),
       h('p', null, `Cookies používáme na přihlášení. S tvým souhlasem i na anonymní statistiky (čas v appce, typ zařízení). ${sharing()} Volba platí pro tvůj účet a kdykoliv ji změníš v Nastavení.`),

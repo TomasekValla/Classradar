@@ -22,7 +22,7 @@ const cid = (await adm('GET', '/api/me')).memberships[0].classId;
 // Pavla joins the class and leaves traces of every kind.
 const NAME = 'Pavla Odchodová', email = `odchod${stamp}@classradar.test`, pw = 'heslo-pavla-1';
 const pv = jar();
-await pv('POST', '/api/register', { email, name: NAME, password: pw, classId: cid });
+await pv('POST', '/api/register', { terms: true, adult: true, email, name: NAME, password: pw, classId: cid });
 const pid = (await pv('GET', '/api/me')).user.id;
 await adm('POST', `/api/classes/${cid}/members/${pid}/approve`);
 const hw = await pv('POST', `/api/classes/${cid}/events`, { kind: 'homework', subject: 'M', date: day(4), hour: 2, topic: 'Úkol od Pavly', note: '' });

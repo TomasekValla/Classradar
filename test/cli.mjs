@@ -44,7 +44,7 @@ const old = await login('student', 'studentpass1');
 ok(admin(...SEED).status === 0 && await code(old('GET', '/api/notifications')) === 401, 'a second seed-demo works and logs the demo accounts out');
 // Somebody registers an address on the demo domain: it is never taken over and never counted as demo data.
 const stranger = jar();
-await stranger('POST', '/api/register', { email: 'skolnik@classradar.test', name: 'Cizí Člověk', password: 'cizi-heslo-12345', classId: (await stranger('GET', '/api/public')).classes[0].id });
+await stranger('POST', '/api/register', { terms: true, adult: true, email: 'skolnik@classradar.test', name: 'Cizí Člověk', password: 'cizi-heslo-12345', classId: (await stranger('GET', '/api/public')).classes[0].id });
 const strangerId = (await stranger('GET', '/api/me')).user.id;
 const again = admin(...SEED);
 ok(again.status !== 0 && /did not create/.test(again.stderr), 'seed-demo refuses when somebody else holds an address on the demo domain');
@@ -54,7 +54,7 @@ ok((await stranger('GET', '/api/me')).user.role === 'student', 'that account kee
 const adm = await login('predseda', 'adminpass1'), s1 = await login('student', 'studentpass1'), t = await login('ucitel', 'teacherpass1');
 const cid = (await adm('GET', '/api/me')).memberships[0].classId;
 const real = jar();
-await real('POST', '/api/register', { email: 'radka.skutecna@skola.example', name: 'Radka Skutečná', password: 'opravdove-heslo-1', classId: cid });
+await real('POST', '/api/register', { terms: true, adult: true, email: 'radka.skutecna@skola.example', name: 'Radka Skutečná', password: 'opravdove-heslo-1', classId: cid });
 const realId = (await real('GET', '/api/me')).user.id;
 await adm('POST', `/api/classes/${cid}/members/${realId}/approve`);
 const mine = await real('POST', `/api/classes/${cid}/events`, { kind: 'test', subject: 'M', date: day(5), hour: 2, topic: 'Test skutečné studentky', note: '' });

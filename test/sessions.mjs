@@ -22,7 +22,7 @@ const subs = id => sql('SELECT endpoint FROM push_subs WHERE user_id = ?', id).m
 const sch = jar(); await sch('POST', '/api/login', { email: 'skola@classradar.test', password: 'schoolpass1' });
 
 const email = `zarizeni${stamp}@classradar.test`, pw = 'heslo-zarizeni-1';
-const phone = jar(); await phone('POST', '/api/register', { email, name: 'Zuzana Zařízení', password: pw, classId: (await sch('GET', '/api/public')).classes[0].id });
+const phone = jar(); await phone('POST', '/api/register', { terms: true, adult: true, email, name: 'Zuzana Zařízení', password: pw, classId: (await sch('GET', '/api/public')).classes[0].id });
 const id = (await phone('GET', '/api/me')).user.id;
 const pc = jar(); await pc('POST', '/api/login', { email, password: pw });
 await sub(phone, 'phone'); await sub(pc, 'pc');

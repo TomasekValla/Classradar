@@ -297,6 +297,12 @@ const MIGRATIONS = [
   // 10: which beta notice ('closed' or 'open') the account has confirmed; asked again when the stage changes.
   `
   ALTER TABLE users ADD COLUMN beta_ack TEXT;
+  `,
+  // 11: which version of the risk notice and terms of use the account accepted, and when. Accepting includes
+  //     the statement that the person is 18 or older, or that a legal guardian agrees.
+  `
+  ALTER TABLE users ADD COLUMN terms_ver TEXT;
+  ALTER TABLE users ADD COLUMN terms_at TEXT;
   `
 ];
 

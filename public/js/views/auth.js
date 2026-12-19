@@ -6,8 +6,10 @@ import { boot } from '../app.js';
 import { logout } from './account.js';
 import { betaBadge, betaPoints } from './beta.js';
 import { initConsent } from './consent.js';
+import { riskBox, acceptChecks, termsDoc, privacyDoc } from './legal.js';
 
 let publicInfo = null;
+let regChecks = null;   // kept across re-renders, so a ticked box does not untick itself
 async function loadPublic() { if (!publicInfo) { publicInfo = await get('/api/public'); rerender(); } }
 
 function card(...children) {
@@ -36,23 +38,26 @@ export function authView(mode) {
     loadPublic();
     const err = h('div');
     const classes = publicInfo ? publicInfo.classes : [];
+    const checks = regChecks || (regChecks = acceptChecks(false));
     const form = h('form', { novalidate: true },
       field('Jméno a příjmení', { name: 'name', autocomplete: 'name', required: true, maxlength: 60 }, 'Tak, jak tě znají spolužáci.'),
       field('Školní e-mail', { name: 'email', type: 'email', autocomplete: 'email', required: true }, publicInfo && publicInfo.domainHint),
-      field('Heslo', { name: 'password', type: 'password', autocomplete: 'new-password', required: true, minlength: 8 }, 'Aspoň 8 znaků. Nepoužívej heslo od Bakalářů.'),
+      field('Heslo', { name: 'password', type: 'password', autocomplete: 'new-password', required: true, minlength: 8 }, 'Aspoň 8 znaků. Heslo, které nikde jinde nepoužíváš a které se nepodobá žádnému jinému.'),
       h('div', { class: 'field' }, h('label', { for: 'f-class' }, 'Třída'),
         h('select', { id: 'f-class', name: 'classId', required: true },
           h('option', { value: '' }, publicInfo ? 'Vyber svou třídu' : 'Načítám…'),
           classes.map(c => h('option', { value: c.id }, c.name)))),
+      checks.box,
       err,
       h('button', { class: 'add', type: 'submit' }, 'Požádat o přístup'));
     formHandler(form, err, async d => {
-      await post('/api/register', d);
+      if (!checks.ok()) throw new Error('Zaškrtni obě políčka nahoře. Bez nich se zaregistrovat nejde.');
+      await post('/api/register', { ...d, terms: true, adult: true });
       await reloadMe();
       location.hash = '#/';
       rerender();
     });
-    return card(h('p', { class: 'lead' }, 'Správce tvé třídy tě potom pustí dovnitř.'), form,
+    return card(riskBox({ compact: true }), h('p', { class: 'lead' }, 'Správce tvé třídy tě potom pustí dovnitř.'), form,
       h('p', { class: 'authalt' }, 'Už účet máš? ', h('a', { href: '#/prihlaseni' }, 'Přihlas se')));
   }
   loadPublic();
@@ -67,7 +72,7 @@ export function authView(mode) {
     location.hash = '#/';
     await boot();
   });
-  return card(h('p', { class: 'lead' }, 'Testy a úkoly tvé třídy na jednom místě.'), form,
+  return card(h('p', { class: 'lead' }, 'Testy a úkoly tvé třídy na jednom místě.'), riskBox({ compact: true }), form,
     h('p', { class: 'authalt' }, 'Nemáš účet? ', h('a', { href: '#/registrace' }, 'Zaregistruj se')),
     publicInfo && publicInfo.mail
       ? h('p', { class: 'authalt' }, h('a', { href: '#/zapomenute-heslo' }, 'Zapomněl jsi heslo?'))
@@ -188,22 +193,36 @@ export function waitingView() {
     h('p', { class: 'authalt' }, h('button', { onClick: logout }, 'Odhlásit se')));
 }
 
-// Full screen notice of the pilot: every account confirms it once per stage (closed, open) before using the app.
-export function betaView() {
-  const closed = S.me.site.beta === 'closed';
+// Full screen notice before using the app: the risk notice and terms (again whenever they change) and,
+// during a pilot, the beta notice. Both statements must be ticked; the server stores the version and time.
+let noticeChecks = null;
+export function noticeView() {
+  const beta = S.me.site.beta;
   const err = h('p', { class: 'err', hidden: true });
-  const ok = h('input', { type: 'checkbox' });
-  const go = h('button', { class: 'add', disabled: true, onClick: async () => {
+  const checks = noticeChecks || (noticeChecks = acceptChecks(false));
+  const go = h('button', { class: 'add', disabled: !checks.ok(), onClick: async () => {
     go.disabled = true;
-    try { await post('/api/me/beta-ack', {}); S.me.user.betaPending = false; rerender(); initConsent(); }
+    try { await post('/api/me/accept', { terms: true, adult: true }); S.me.user.betaPending = false; S.me.user.termsPending = false; noticeChecks = null; rerender(); initConsent(); }
     catch (e) { err.textContent = e.message; err.hidden = false; go.disabled = false; }
-  } }, 'Pokračovat do aplikace');
-  ok.addEventListener('change', () => { go.disabled = !ok.checked; });
+  } }, 'Souhlasím a chci pokračovat');
+  const sync = () => { go.disabled = !checks.ok(); };
+  checks.terms.onchange = sync; checks.adult.onchange = sync;
   return card(
-    h('h2', { class: 'dtitle betatitle' }, `Účastníte se ${closed ? 'uzavřené' : 'otevřené'} beta verze projektu Classradar.`),
-    h('ul', { class: 'betalist' }, betaPoints().map(t => h('li', null, t))),
-    h('label', { class: 'check betacheck' }, ok, h('span', null, 'Rozumím a beru na vědomí, že jde o testovací verzi.')),
+    h('h2', { class: 'dtitle betatitle' }, 'Než budete pokračovat, přečtěte si prosím celé upozornění.'),
+    riskBox(),
+    beta ? h('div', { class: 'betablock' },
+      h('h3', null, `Navíc jde o ${beta === 'closed' ? 'uzavřenou' : 'otevřenou'} beta verzi`),
+      h('ul', { class: 'betalist' }, betaPoints().map(t => h('li', null, t)))) : null,
+    h('p', { class: 'risklinks' }, h('a', { href: '#/podminky' }, 'Podmínky používání'), ' • ', h('a', { href: '#/soukromi' }, 'Soukromí a osobní údaje')),
+    checks.box,
     err,
     go,
     h('p', { class: 'authalt' }, h('button', { onClick: logout }, 'Odhlásit se')));
+}
+
+// Terms and privacy for someone not logged in (or still before the notice): inside the plain card.
+export function legalCardView(kind) {
+  const back = S.me && S.me.user ? '#/' : '#/prihlaseni';
+  return card(h('div', { class: 'doc' }, kind === 'soukromi' ? privacyDoc() : termsDoc()),
+    h('p', { class: 'authalt' }, h('a', { href: back }, 'Zpět')));
 }

@@ -38,7 +38,7 @@ await adm('POST', `/api/classes/${cid}/teachers`, { teacherId: t2id, allowed: fa
 
 // --- Audit A, low: a link of a switched-off account shows nothing ---
 const lk = jar();
-await lk('POST', '/api/register', { email: `odkaz${stamp}@classradar.test`, name: 'Linda Odkazová', password: 'odkaz-heslo-1', classId: otherClass });
+await lk('POST', '/api/register', { terms: true, adult: true, email: `odkaz${stamp}@classradar.test`, name: 'Linda Odkazová', password: 'odkaz-heslo-1', classId: otherClass });
 const lkId = (await lk('GET', '/api/me')).user.id;
 const tok = (await sch('POST', `/api/school/people/${lkId}/reset-link`)).url.split('/odkaz/')[1];
 const anon = jar();
@@ -64,7 +64,7 @@ ok(joinLines === 1, 'joining six times leaves one history line, got ' + joinLine
 
 // --- Audit B, high: the password check when deleting an account is limited ---
 const z = jar();
-await z('POST', '/api/register', { email: `mazani${stamp}@classradar.test`, name: 'Marek Mazal', password: 'spravne-heslo-1', classId: otherClass });
+await z('POST', '/api/register', { terms: true, adult: true, email: `mazani${stamp}@classradar.test`, name: 'Marek Mazal', password: 'spravne-heslo-1', classId: otherClass });
 const codes = [];
 for (let i = 0; i < 12; i++) codes.push(await code(z('POST', '/api/me/delete', { password: 'spatne-heslo-' + i })));
 ok(codes.slice(0, 10).every(c => c === 400) && codes[10] === 429 && codes[11] === 429, 'the eleventh wrong password in ten minutes is refused: ' + codes.join(','));
@@ -93,19 +93,19 @@ ok(afterT.class === null, 'a teacher gets no class numbers');
 
 // --- Requests to join are grouped into one notification ---
 const names = ['Adam První', 'Bára Druhá', 'Cyril Třetí'];
-for (const [i, name] of names.entries()) await jar()('POST', '/api/register', { email: `zadost${i}-${stamp}@classradar.test`, name, password: 'zadost-heslo-1', classId: cid });
+for (const [i, name] of names.entries()) await jar()('POST', '/api/register', { terms: true, adult: true, email: `zadost${i}-${stamp}@classradar.test`, name, password: 'zadost-heslo-1', classId: cid });
 const joinNotes = (await adm('GET', '/api/notifications')).items.filter(n => /o připojení do třídy/.test(n.text));
 ok(joinNotes.length === 1 && /^Cyril Třetí, Bára Druhá a 1 další žádají/.test(joinNotes[0].text), 'three requests make one notification: ' + (joinNotes[0] && joinNotes[0].text));
 
 // --- A whole class can register from one school address (the old limit was 8 an hour) ---
 const school = '203.0.113.77';
 const regs = [];
-for (let i = 0; i < 12; i++) regs.push(await code(jar(school)('POST', '/api/register', { email: `trida${i}-${stamp}@classradar.test`, name: `Žák Číslo ${i}`, password: 'tridni-heslo-1', classId: otherClass })));
+for (let i = 0; i < 12; i++) regs.push(await code(jar(school)('POST', '/api/register', { terms: true, adult: true, email: `trida${i}-${stamp}@classradar.test`, name: `Žák Číslo ${i}`, password: 'tridni-heslo-1', classId: otherClass })));
 ok(regs.every(c => c === 200), 'twelve registrations from one address pass: ' + regs.join(','));
 
 // --- Audit B, high: erasing a person also removes older names and lines of others that quote them ---
 const zd = jar(), zEmail = `prejmenovany${stamp}@classradar.test`;
-await zd('POST', '/api/register', { email: zEmail, name: 'Zdeněk Původní', password: 'heslo-zdenek-1', classId: cid });
+await zd('POST', '/api/register', { terms: true, adult: true, email: zEmail, name: 'Zdeněk Původní', password: 'heslo-zdenek-1', classId: cid });
 const zId = (await zd('GET', '/api/me')).user.id;
 await adm('POST', `/api/classes/${cid}/members/${zId}/approve`);
 const hw = await zd('POST', `/api/classes/${cid}/events`, { kind: 'homework', subject: 'M', date: day(4), hour: 2, topic: 'Úkol od Zdeňka', note: '' });

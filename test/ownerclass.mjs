@@ -30,6 +30,6 @@ ok(me.user.role === 'owner' && me.memberships.some(m => m.classId === empty && m
 ok(await code(own('POST', `/api/classes/${empty}/groups`, { code: 'OWN1' + Date.now() % 1000, subject: 'ANJ' })) === 200, 'the owner adds a group to their class');
 const s = jar();
 const email = `novy${Date.now()}@classradar.test`;
-await s('POST', '/api/register', { email, name: 'Nový Spolužák', password: 'nove-heslo-123', classId: empty }).catch(() => {});
+await s('POST', '/api/register', { terms: true, adult: true, email, name: 'Nový Spolužák', password: 'nove-heslo-123', classId: empty }).catch(() => {});
 const req = (await own('GET', `/api/classes/${empty}`)).pending || [];
 ok(Array.isArray(req), 'the owner sees the join requests of their class');

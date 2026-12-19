@@ -37,9 +37,9 @@ ok(await code(jar()('GET', '/api/public')) === 200, 'pages for people who are no
 // Registrations per address follow the config.
 const net = '203.0.113.90', otherClass = (await jar()('GET', '/api/public')).classes.find(c => c.id !== cid).id;
 const regs = [];
-for (let i = 0; i < 14; i++) regs.push(await code(jar(net)('POST', '/api/register', { email: `limit${i}-${Date.now()}@classradar.test`, name: `Limit Číslo ${i}`, password: 'limitni-heslo-1', classId: otherClass })));
+for (let i = 0; i < 14; i++) regs.push(await code(jar(net)('POST', '/api/register', { terms: true, adult: true, email: `limit${i}-${Date.now()}@classradar.test`, name: `Limit Číslo ${i}`, password: 'limitni-heslo-1', classId: otherClass })));
 ok(regs.slice(0, 12).every(c => c === 200) && regs[12] === 429 && regs[13] === 429, 'registrations per address stop at the configured number: ' + regs.join(','));
-ok(await code(jar()('POST', '/api/register', { email: `jinde-${Date.now()}@classradar.test`, name: 'Jinde Bydlící', password: 'limitni-heslo-1', classId: otherClass })) === 200, 'another address can still register');
+ok(await code(jar()('POST', '/api/register', { terms: true, adult: true, email: `jinde-${Date.now()}@classradar.test`, name: 'Jinde Bydlící', password: 'limitni-heslo-1', classId: otherClass })) === 200, 'another address can still register');
 
 // A change of a whole series uses the limit once per entry, not once per request.
 const dep = jar();

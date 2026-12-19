@@ -32,7 +32,7 @@ function register(r, S) {
     db.run('UPDATE event_log SET user_id = NULL WHERE user_id = ?', userId);
     db.run('UPDATE events SET created_by = NULL WHERE created_by = ?', userId);
     db.run('UPDATE series SET created_by = NULL WHERE created_by = ?', userId);
-    db.run('UPDATE users SET consent_stats = 0, consent_at = NULL, delete_requested_at = NULL WHERE id = ?', userId);
+    db.run('UPDATE users SET consent_stats = 0, consent_at = NULL, delete_requested_at = NULL, terms_ver = NULL, terms_at = NULL, beta_ack = NULL WHERE id = ?', userId);
     db.run('DELETE FROM user_names WHERE user_id = ?', userId);
     db.run('INSERT OR IGNORE INTO user_names(user_id, name) SELECT id, name FROM users WHERE id = ?', userId);
   };

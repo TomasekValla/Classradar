@@ -28,6 +28,8 @@ function append(el, children) {
 
 const PATHS = {
   plus: '<path d="M10 4v12M4 10h12"/>',
+  terms: '<path d="M5.5 2.5h6.5l3.5 3.5v11.5h-10z"/><path d="M12 2.5V6h3.5M8 10h5M8 13h5"/>',
+  shield: '<path d="M10 2.5 4 5v4.6c0 3.9 2.6 6.9 6 8 3.4-1.1 6-4.1 6-8V5z"/><path d="m7.4 10 1.9 1.9 3.4-3.6"/>',
   list: '<path d="M4 6h14M4 11h14M4 16h9"/>',
   grid: '<rect x="3.5" y="4.5" width="15" height="14" rx="2"/><path d="M3.5 9h15M8.5 9v9.5M13.5 9v9.5"/>',
   people: '<circle cx="8.5" cy="8" r="3.2"/><path d="M2.8 18c.6-3.2 2.8-5 5.7-5s5.1 1.8 5.7 5"/><path d="M14.5 5.2a3.2 3.2 0 0 1 0 5.7M16.5 13.5c1.5.8 2.4 2.3 2.7 4.5"/>',

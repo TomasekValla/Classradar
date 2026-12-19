@@ -29,7 +29,7 @@ const t = await login('ucitel', 'teacherpass1'), s1 = await login('student', 'st
 const cid = (await adm('GET', '/api/me')).memberships[0].classId;
 const otherClass = (await adm('GET', '/api/public')).classes.find(c => c.id !== cid).id;
 const join = async (email, name, password = 'heslo-pro-test-1') => {
-  const j = jar(); await j('POST', '/api/register', { email, name, password, classId: cid });
+  const j = jar(); await j('POST', '/api/register', { terms: true, adult: true, email, name, password, classId: cid });
   const id = (await j('GET', '/api/me')).user.id; await adm('POST', `/api/classes/${cid}/members/${id}/approve`); return { j, id, email };
 };
 const classLog = async () => (await adm('GET', `/api/classes/${cid}/log`)).items.map(l => l.text);
@@ -93,7 +93,7 @@ ok((await fresh.j('GET', '/api/me')).user.consentDecided === false, 'a new accou
 await fresh.j('POST', '/api/me/consent', { stats: true });
 ok((await fresh.j('GET', '/api/me')).user.consentDecided === true && (await s1('GET', '/api/me')).user.consentDecided === false, 'the decision is stored for that account only');
 ok((await fresh.j('POST', '/api/stats/ping', { os: 'Linux', browser: 'Firefox' })).counted === true && (await fresh.j('POST', '/api/stats/ping', {})).counted === false, 'one minute of use is counted once a minute');
-const lone = jar(); await lone('POST', '/api/register', { email: `ceka${stamp}@classradar.test`, name: 'Čeněk Čekající', password: 'heslo-pro-test-1', classId: otherClass });
+const lone = jar(); await lone('POST', '/api/register', { terms: true, adult: true, email: `ceka${stamp}@classradar.test`, name: 'Čeněk Čekající', password: 'heslo-pro-test-1', classId: otherClass });
 await lone('POST', '/api/me/consent', { stats: true });
 ok((await lone('POST', '/api/stats/ping', {})).counted === false, 'an account that is in no class yet is not counted');
 

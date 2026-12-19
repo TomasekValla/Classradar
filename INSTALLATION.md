@@ -77,7 +77,8 @@ What it creates, all inside the Classradar folder:
 | `clientIpHeader` | `"cf-connecting-ip"` | Header with the visitor's address, set by what stands in front: `"cf-connecting-ip"` for Cloudflare Tunnel, `"x-forwarded-for"` for nginx or Caddy. The installer writes it. |
 | `trustedProxies` | private addresses | Only requests coming from these addresses may set that header. If the proxy runs on another machine, put its exact address here, e.g. `["192.168.1.10"]`. |
 | `beta` | `false` | `"closed"` or `"open"` marks a pilot: a CLOSED/OPEN BETA badge beside the logo and a notice every account confirms once (again when the stage changes). |
-| `hosting` | `"school"` | Where the data lives, as the privacy texts tell users: `"school"` (a school server) or `"private"` (someone's own server; the texts then say that its administrator, a third party, can technically reach the data). |
+| `hosting` | `"school"` | Where the data lives, as the privacy texts tell users: `"school"` (a school server) or `"private"` (someone's own server; the texts then say that its administrator, a third party, can technically reach the data, and that the app is not connected to any school). |
+| `operator` | none | `{ "name": "...", "contact": "..." }`: who runs this copy and is responsible for the personal data, shown on the terms and privacy pages (`#/podminky`, `#/soukromi`). `contact` is an e-mail address or an `https://` page. Without it the pages say "the operator of this server". |
 | `push` | `true` | `false` turns browser push notifications off completely. |
 | `backupKeep` | `14` | How many nightly backups to keep (1 to 365). |
 | `backupHour` | `3` | Hour (Prague time, 0 to 23) of the nightly backup. |

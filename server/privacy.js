@@ -22,9 +22,16 @@ function register(r, S) {
     return { ok: true };
   });
 
-  // --- Beta notice: the account confirms it knows this is a pilot (stored per stage, asked again on a change) ---
-  r.post('/api/me/beta-ack', ctx => {
+  // --- Risk notice, terms of use and the beta notice, accepted together on one screen ---
+  // terms = read and accepts the notice, uses the app at own risk; adult = 18 or older, or a legal guardian agrees.
+  // Stored with the version and time, asked again when the text (U.TERMS_VERSION) or the pilot stage changes.
+  r.post('/api/me/accept', ctx => {
     const u = access.requireUser(ctx);
+    if (ctx.body.terms !== true || ctx.body.adult !== true) throw U.bad('Zaškrtni obě políčka, jinak Classradar používat nejde.');
+    if (u.terms_ver !== U.TERMS_VERSION) {
+      db.run("UPDATE users SET terms_ver = ?, terms_at = datetime('now') WHERE id = ?", U.TERMS_VERSION, u.id);
+      S.audit && S.audit(u, { target: u.id, text: `přijímá upozornění a podmínky (verze ${U.TERMS_VERSION}) a potvrzuje 18+ nebo souhlas zákonného zástupce` });
+    }
     if (config.beta) db.run('UPDATE users SET beta_ack = ? WHERE id = ?', config.beta, u.id);
     return { ok: true };
   });
@@ -153,7 +160,7 @@ function register(r, S) {
       exportedAt: new Date().toISOString(),
       app: 'Classradar',
       account: db.get(`SELECT id, email, name, role, created_at AS createdAt, last_login AS lastLogin, consent_stats AS statisticsConsent,
-        consent_at AS statisticsConsentDecidedAt, delete_requested_at AS deletionRequestedAt, cal_token IS NOT NULL AS hasCalendarAddress FROM users WHERE id = ?`, u.id),
+        consent_at AS statisticsConsentDecidedAt, terms_ver AS termsVersionAccepted, terms_at AS termsAcceptedAt, delete_requested_at AS deletionRequestedAt, cal_token IS NOT NULL AS hasCalendarAddress FROM users WHERE id = ?`, u.id),
       namesUsed: db.all('SELECT name FROM user_names WHERE user_id = ?', u.id).map(x => x.name),
       classes: db.all("SELECT c.name AS class, m.role, m.status, m.created_at AS requestedAt, m.decided_at AS decidedAt FROM memberships m JOIN classes c ON c.id = m.class_id WHERE m.user_id = ?", u.id),
       groups: db.all('SELECT c.name AS class, g.code AS grp FROM user_groups ug JOIN groups g ON g.id = ug.group_id JOIN classes c ON c.id = g.class_id WHERE ug.user_id = ?', u.id),

@@ -1,6 +1,7 @@
 import { h, icon, logo, toast } from './ui.js';
 import { S, setRender, rerender, go, reloadClass, reloadMe, approvedClasses, isSchoolAdmin, isTeacher } from './store.js';
-import { authView, linkView, waitingView, forgotView, verifyLinkView, verifyPendingView, betaView } from './views/auth.js';
+import { authView, linkView, waitingView, forgotView, verifyLinkView, verifyPendingView, noticeView, legalCardView } from './views/auth.js';
+import { termsDoc, privacyDoc } from './views/legal.js';
 import { betaBadge } from './views/beta.js';
 import { overviewView } from './views/overview.js';
 import { timetableView, lessonSide } from './views/timetable.js';
@@ -66,6 +67,9 @@ function nav() {
     h('div', { class: 'navlinks' }, items.map(it => h('a', { class: ['navbtn', S.route.view === it.view && 'on'], href: '#/' + it.view, 'aria-current': S.route.view === it.view ? 'page' : null },
       icon(it.icon, 22, 1.8), it.label,
       it.view === 'nastaveni' && unread ? h('span', { class: 'count', 'aria-label': `${unread} nových upozornění` }, unread > 9 ? '9+' : unread) : null))),
+    // Terms and privacy as their own items (desktop and tablet); phones have them in every page footer.
+    h('div', { class: 'navlinks navlegal' }, [{ view: 'podminky', label: 'Podmínky', icon: 'terms' }, { view: 'soukromi', label: 'Soukromí', icon: 'shield' }].map(it =>
+      h('a', { class: ['navbtn', S.route.view === it.view && 'on'], href: '#/' + it.view, 'aria-current': S.route.view === it.view ? 'page' : null }, icon(it.icon, 20, 1.8), it.label))),
     credit()
   );
 }
@@ -87,6 +91,7 @@ function render() {
     root.replaceChildren(...(r.view === 'odkaz' ? linkView(r.args[0])
       : r.view === 'overit' ? verifyLinkView(r.args[0])
       : r.view === 'zapomenute-heslo' ? forgotView()
+      : r.view === 'podminky' || r.view === 'soukromi' ? legalCardView(r.view)
       : authView(r.view === 'registrace' ? 'register' : 'login')));
     root.classList.add('nonav');
     return;
@@ -95,9 +100,10 @@ function render() {
   if (r.view === 'overit') { root.replaceChildren(...verifyLinkView(r.args[0])); root.classList.add('nonav'); return; }
   if (S.me.user.emailUnverified) { root.replaceChildren(...verifyPendingView()); root.classList.add('nonav'); return; }
   if (S.me.user.pendingDeletion) { root.replaceChildren(...pendingDeletionView()); root.classList.add('nonav'); return; }
-  if (S.me.user.betaPending) { root.replaceChildren(...betaView()); root.classList.add('nonav'); return; }
+  const legal = r.view === 'podminky' || r.view === 'soukromi';
+  if (S.me.user.betaPending || S.me.user.termsPending) { root.replaceChildren(...(legal ? legalCardView(r.view) : noticeView())); root.classList.add('nonav'); return; }
   const member = approvedClasses().length > 0;
-  if (!member && !isTeacher() && !isSchoolAdmin()) { root.replaceChildren(...waitingView()); root.classList.add('nonav'); return; }
+  if (!member && !isTeacher() && !isSchoolAdmin()) { root.replaceChildren(...(legal ? legalCardView(r.view) : waitingView())); root.classList.add('nonav'); return; }
 
   let out;
   switch (r.view) {
@@ -108,6 +114,7 @@ function render() {
     case 'skola': out = schoolView(); break;
     case 'nastaveni': case 'ucet': out = settingsView(); break;
     case 'statistiky': out = statsView(); break;
+    case 'podminky': case 'soukromi': out = { main: h('div', { class: 'scroll', 'data-scroll': r.view }, h('div', { class: 'doc docpage' }, r.view === 'soukromi' ? privacyDoc() : termsDoc()), credit('foot')) }; break;
     case 'upozorneni': out = notificationsView(); break;
     default: out = { main: h('div', { class: 'scroll' }, h('p', { class: 'empty' }, 'Tahle stránka neexistuje.')) };
   }

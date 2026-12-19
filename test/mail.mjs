@@ -40,7 +40,7 @@ const requests = async () => (await adm('GET', `/api/classes/${cid}`)).requests.
 // --- Registration waits for the address ---
 const email = `novacek-${stamp}@classradar.test`;
 const s = jar();
-await s('POST', '/api/register', { email, name: 'Nováček Ověřovací', password: 'heslo-pro-test-1', classId: cid });
+await s('POST', '/api/register', { terms: true, adult: true, email, name: 'Nováček Ověřovací', password: 'heslo-pro-test-1', classId: cid });
 const me = await s('GET', '/api/me');
 ok(me.user.emailUnverified === true && !me.memberships.length, 'a new student starts with an unconfirmed address and no request yet');
 ok(!(await requests()).includes(email), 'the class admin does not see the request before the address is confirmed');
@@ -60,7 +60,7 @@ ok(await code(jar()('POST', '/api/verify/' + vt, {})) === 404, 'the link works o
 // --- Resend and a typo fix ---
 const t2 = `preklep-${stamp}@classradar.test`, t2fix = `opraveno-${stamp}@classradar.test`;
 const s2 = jar();
-await s2('POST', '/api/register', { email: t2, name: 'Překlep Testovací', password: 'heslo-pro-test-1', classId: cid });
+await s2('POST', '/api/register', { terms: true, adult: true, email: t2, name: 'Překlep Testovací', password: 'heslo-pro-test-1', classId: cid });
 const first = tokenIn((await mails(t2))[0].text, 'overit');
 await s2('POST', '/api/me/email', { email: t2fix });
 const fixed = await mails(t2fix);
@@ -110,7 +110,7 @@ ok(rl.mailed === true && (await mails('student@classradar.test')).some(m => m.te
 
 // A school admin who puts an unconfirmed account into a class vouches for it for good (it is never cleaned up later).
 const lone = `samotar-${stamp}@classradar.test`, lj = jar();
-await lj('POST', '/api/register', { email: lone, name: 'Samotář Neověřený', password: 'heslo-pro-test-1', classId: cid });
+await lj('POST', '/api/register', { terms: true, adult: true, email: lone, name: 'Samotář Neověřený', password: 'heslo-pro-test-1', classId: cid });
 const loneId = (await lj('GET', '/api/me')).user.id;
 const empty = (await sch('GET', '/api/public')).classes.find(c => c.id !== cid && c.name !== '3.B' && !c.name.startsWith('9'));
 const added = await sch('POST', `/api/school/people/${loneId}/class`, { classId: empty.id, role: 'member' }).catch(e => e);

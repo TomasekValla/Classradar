@@ -62,6 +62,6 @@ ok(await code(s1('POST', `/api/classes/${cid}/oral`, { date: 'zitra', hour: H, s
 ok(await code(t('GET', `/api/classes/${cid}/oral`)) === 403, 'a teacher cannot read the oral notes');
 ok(await code(t('POST', `/api/classes/${cid}/oral`, { date: D, hour: H, subject: 'M', kind: 'volunteer', text: '' })) === 403, 'a teacher cannot write them');
 const out = jar();
-await out('POST', '/api/register', { email: `cizi${stamp}@classradar.test`, name: 'Cizí Člověk', password: 'heslo-ciziho-1', classId: cid });
+await out('POST', '/api/register', { terms: true, adult: true, email: `cizi${stamp}@classradar.test`, name: 'Cizí Člověk', password: 'heslo-ciziho-1', classId: cid });
 ok(await code(out('POST', `/api/classes/${cid}/oral`, { date: D, hour: H, subject: 'M', kind: 'volunteer', text: '' })) === 403, 'someone not yet approved cannot volunteer');
 ok(await code(out('GET', `/api/classes/${cid}/oral`)) === 403, 'nor read who volunteered');

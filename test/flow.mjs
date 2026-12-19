@@ -14,7 +14,7 @@ await t2('POST', '/api/login', { email: 'ucitel2@classradar.test', password: 'te
 const me = await admin('GET', '/api/me'); const cid = me.memberships[0].classId;
 // registration + approval
 const em = `novy${Date.now()}@classradar.test`;
-await neu('POST', '/api/register', { email: em, name: 'Nový Student', password: 'heslo12345', classId: cid });
+await neu('POST', '/api/register', { terms: true, adult: true, email: em, name: 'Nový Student', password: 'heslo12345', classId: cid });
 let ev; try { await neu('GET', `/api/classes/${cid}/events`); ok(false, 'pending cannot read events'); } catch { ok(true, 'pending cannot read events'); }
 const cls = await admin('GET', `/api/classes/${cid}`); const req = cls.requests.find(r => r.email === em);
 await admin('POST', `/api/classes/${cid}/members/${req.id}/approve`);
