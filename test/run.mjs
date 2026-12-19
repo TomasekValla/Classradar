@@ -15,7 +15,8 @@ const GROUPS = [
   { files: ['flow', 'security', 'security2', 'security3'], limits: { writesPerMinute: 5000, writesPerDay: 100000, readsPerMinute: 20000, statsCacheSeconds: 0 } },
   { files: ['notify'], limits: { writesPerMinute: 5000 } },
   { files: ['security4'], limits: { statsCacheSeconds: 0 } },   // otherwise the default limits, as a school would run it
-  { files: ['security5', 'pending', 'sessions', 'audit7', 'oral', 'assets', 'ownerclass', 'terms'], limits: { writesPerMinute: 5000, writesPerDay: 100000, statsCacheSeconds: 0 } },
+  { files: ['security5', 'pending', 'sessions', 'audit7', 'oral', 'assets', 'ownerclass'], limits: { writesPerMinute: 5000, writesPerDay: 100000, statsCacheSeconds: 0 } },
+  { files: ['terms'], beta: 'closed', limits: { writesPerMinute: 5000, writesPerDay: 100000, statsCacheSeconds: 0 } },   // pilot on, so a fresh account is pending until it accepts
   { files: ['limits'], limits: { writesPerMinute: 40, readsPerMinute: 120, registrationsPerHour: 12 } },
   { files: ['cli'], limits: {} },
   { files: ['mail'], mail: true, limits: { writesPerMinute: 5000, statsCacheSeconds: 0 } }
@@ -41,7 +42,8 @@ for (const g of GROUPS) {
   fs.writeFileSync(cfg, JSON.stringify({
     port: PORT, host: '127.0.0.1', publicUrl: `http://localhost:${PORT}`, dataDir: path.join(dir, 'data'),
     backupDir: path.join(dir, 'backups'), push: false, limits: g.limits,
-    ...(g.mail ? { mail: { outbox: path.join(dir, 'outbox') } } : {})
+    ...(g.mail ? { mail: { outbox: path.join(dir, 'outbox') } } : {}),
+    ...(g.beta ? { beta: g.beta } : {})
   }));
   const env = { ...process.env, CLASSRADAR_CONFIG: cfg, CLASSRADAR_TEST_CONFIG: cfg, CLASSRADAR_TEST_OUTBOX: path.join(dir, 'outbox') };
   delete env.PORT; delete env.HOST; delete env.CLASSRADAR_DATA; delete env.CLASSRADAR_BACKUPS;

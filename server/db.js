@@ -309,7 +309,9 @@ const MIGRATIONS = [
 function open(dataDir) {
   fs.mkdirSync(dataDir, { recursive: true });
   const db = new DatabaseSync(path.join(dataDir, 'classradar.db'));
-  db.exec('PRAGMA journal_mode = WAL; PRAGMA foreign_keys = ON; PRAGMA busy_timeout = 5000;');
+  // secure_delete overwrites the content of deleted rows instead of leaving the old bytes in freed pages,
+  // so an erased name or e-mail does not linger in the database file (right to erasure).
+  db.exec('PRAGMA journal_mode = WAL; PRAGMA foreign_keys = ON; PRAGMA busy_timeout = 5000; PRAGMA secure_delete = ON;');
   const v = db.prepare('PRAGMA user_version').get().user_version;
   // A database upgraded by a newer version has tables and rules this version does not know. Refuse to touch it.
   if (v > MIGRATIONS.length) {

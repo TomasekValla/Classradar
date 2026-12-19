@@ -10,6 +10,7 @@ import { riskBox, acceptChecks, termsDoc, privacyDoc } from './legal.js';
 
 let publicInfo = null;
 let regChecks = null;   // kept across re-renders, so a ticked box does not untick itself
+let regDone = null;     // after a sign-up that did not log us in (address already registered), show the mailbox screen
 async function loadPublic() { if (!publicInfo) { publicInfo = await get('/api/public'); rerender(); } }
 
 function card(...children) {
@@ -35,6 +36,14 @@ function formHandler(form, errBox, send) {
 
 export function authView(mode) {
   if (mode === 'register') {
+    // After a sign-up with e-mail on, a brand-new account is logged in and shown the "verify your e-mail"
+    // screen; an address that already has an account gets no session and lands here instead, with the same
+    // wording, so the page never reveals whether the e-mail was already registered.
+    if (regDone) {
+      return card(h('h2', { class: 'dtitle' }, 'Mrkni do pošty'),
+        h('p', { class: 'lead', style: 'margin-top:6px' }, `Jestli ${regDone} ještě účet nemá, právě na něj dorazil odkaz pro potvrzení. Když nepřijde do pár minut, mrkni i do spamu. Pokud účet už existuje, přišel na něj odkaz na přihlášení.`),
+        h('p', { class: 'authalt' }, h('a', { href: '#/prihlaseni', onClick: () => { regDone = null; } }, 'Zpět na přihlášení')));
+    }
     loadPublic();
     const err = h('div');
     const classes = publicInfo ? publicInfo.classes : [];
@@ -54,8 +63,9 @@ export function authView(mode) {
       if (!checks.ok()) throw new Error('Zaškrtni obě políčka nahoře. Bez nich se zaregistrovat nejde.');
       await post('/api/register', { ...d, terms: true, adult: true });
       await reloadMe();
-      location.hash = '#/';
-      rerender();
+      regChecks = null;
+      if (S.me && S.me.user) { location.hash = '#/'; rerender(); }   // new account: logged in, verify screen
+      else { regDone = String(d.email || '').trim(); rerender(); }   // address already had an account: mailbox screen
     });
     return card(riskBox({ compact: true }), h('p', { class: 'lead' }, 'Správce tvé třídy tě potom pustí dovnitř.'), form,
       h('p', { class: 'authalt' }, 'Už účet máš? ', h('a', { href: '#/prihlaseni' }, 'Přihlas se')));

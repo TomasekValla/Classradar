@@ -79,6 +79,7 @@ await adm('POST', `/api/classes/${cid}/members/${squat.id}/remove`);
 const made = await sch('POST', '/api/school/teachers', { name: 'Pravá Učitelka', email: squat.email });
 const real = jar();
 await real('POST', `/api/link/${made.url.split('/odkaz/')[1]}`, { password: 'heslo-prave-ucitelky-1' });
+await real('POST', '/api/me/accept', { terms: true, adult: true });   // a handed-over account must accept the notice before using the API
 ok(await code(squat.j('GET', '/api/me/export')) === 401, 'the previous holder is logged out');
 const seen = (await real('GET', `/api/teacher/events?from=${day(0)}&to=${day(30)}`)).items;
 ok(!seen.some(e => e.id === hid.id) && await code(real('GET', `/api/events/${hid.id}`)) === 404, 'the real teacher does not see the entry the previous holder hid from teachers');

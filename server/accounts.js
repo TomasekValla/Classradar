@@ -239,13 +239,29 @@ function register(r, S) {
     // Only well-formed attempts count, so a stream of empty requests cannot block real registrations.
     if (limitedAddr('reg-try:' + ctx.ip, L.registrationsPerHour * 5, 3600000)) throw new U.HttpError(429, 'Z téhle sítě je teď moc registrací. Zkus to za hodinu.');
     if (!domainAllowed(email)) throw U.bad('Použij svůj školní e-mail.');
-    if (db.get('SELECT 1 FROM users WHERE email = ?', email)) throw U.bad('Účet s tímto e-mailem už existuje. Přihlas se.');
     // E-mails to addresses a stranger types: a ceiling per network, so registration cannot be used to spam.
     if (mailOn && peekAddr('mail-ip:' + ctx.ip) >= 30) throw new U.HttpError(429, 'Z téhle sítě teď odešlo moc e-mailů. Zkus to za hodinu.');
     const cls = db.get('SELECT * FROM classes WHERE id = ? AND archived = 0', classId);
     if (!cls) throw U.bad('Vyber třídu.');
     if (cls.auto_reject) throw U.bad(`Třída ${cls.name} je už kompletní a další žádosti automaticky zamítá. Napiš správci třídy.`);
+    // Always hash, so the response time does not tell a stranger whether the address already has an account.
     const hash = await withHashSlot(() => U.hashPasswordAsync(pw), 'ip:' + ctx.ip);
+    const existing = db.get('SELECT id FROM users WHERE email = ?', email);
+    if (existing) {
+      // Do not reveal to a stranger that the address is taken. With e-mail on, quietly let the real owner know
+      // and answer exactly like a fresh sign-up (the client shows "check your mailbox"); no session is created.
+      limitedAddr('reg:' + ctx.ip, Infinity, 3600000);
+      if (mailOn) {
+        if (!limited('reg-exists:' + existing.id, 1, 3600000)) {
+          limitedAddr('mail-ip:' + ctx.ip, Infinity, 3600000);
+          sendMail(email, 'Někdo zadal tvůj e-mail při registraci do Classradaru',
+            'Ahoj,\n\nněkdo se zkusil zaregistrovat do Classradaru s tvým e-mailem. Účet s touto adresou už existuje.\n\n' +
+            'Pokud jsi to byl ty, stačí se přihlásit (nebo si přes „Zapomněl jsi heslo?“ nastav nové heslo). Pokud ne, nemusíš nic dělat.');
+        }
+        return { ok: true };
+      }
+      throw U.bad('Účet s tímto e-mailem už existuje. Přihlas se.');
+    }
     const user = db.tx(() => {
       if (db.get('SELECT 1 FROM users WHERE email = ?', email)) throw U.bad('Účet s tímto e-mailem už existuje. Přihlas se.');
       // With e-mail on, the class sees the request only after the address is confirmed.
@@ -324,8 +340,8 @@ function register(r, S) {
   });
 
   r.post('/api/login', async ctx => {
-    const email = String(ctx.body.email || '').trim().toLowerCase().slice(0, 254);
-    const pw = String(ctx.body.password || '').slice(0, 200);
+    const email = typeof ctx.body.email === 'string' ? ctx.body.email.trim().toLowerCase().slice(0, 254) : '';
+    const pw = typeof ctx.body.password === 'string' ? ctx.body.password.slice(0, 200) : '';
     const u = db.get('SELECT * FROM users WHERE email = ?', email);
     const known = !!u && knownDevice(ctx, u.id);
     const pair = 'login-pair:' + ctx.ip + '|' + email;

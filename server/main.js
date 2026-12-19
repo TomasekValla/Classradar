@@ -3,7 +3,16 @@ const http = require('node:http');
 const fs = require('node:fs');
 const path = require('node:path');
 const { Router, readJson, parseCookies, send, staticHandler, SECURITY_HEADERS } = require('./http');
-const { HttpError, clientNet } = require('./util');
+const { HttpError, clientNet, TERMS_VERSION } = require('./util');
+
+// Endpoints an account may still use before it has accepted the current notice/terms (or the pilot stage):
+// read its own state, accept, leave, or fix/confirm its e-mail. Everything else is held back until it accepts,
+// so the client-side notice screen cannot simply be skipped by calling the API directly.
+const ACCEPT_ALLOW = new Set([
+  'GET /api/me', 'GET /api/public', 'GET /api/health',
+  'POST /api/login', 'POST /api/logout', 'POST /api/me/logout-all', 'POST /api/register', 'POST /api/forgot',
+  'POST /api/me/accept', 'POST /api/me/verify-resend', 'POST /api/me/email', 'POST /api/me/delete', 'POST /api/me/cancel-delete'
+]);
 const DB = require('./db');
 const { makeAccess } = require('./access');
 const { makePush } = require('./push');
@@ -188,6 +197,16 @@ function createApp(config) {
       }
       ctx.params = m.params;
       ctx.user = S.access.userFromRequest(cookies);
+      // Consent gate: an account that has not accepted the current notice and terms (or, during a pilot, the
+      // current stage) may only read its own state and accept or leave. The SPA shows the notice; this makes it
+      // real, so a direct API call cannot act on data without accepting.
+      if (ctx.user) {
+        const u = ctx.user;
+        const mustAccept = !u.delete_requested_at && (u.terms_ver !== TERMS_VERSION || (config.beta && u.beta_ack !== config.beta));
+        if (mustAccept && !ACCEPT_ALLOW.has(req.method + ' ' + pathname) && !pathname.startsWith('/api/verify/') && !pathname.startsWith('/api/link/')) {
+          throw new HttpError(403, 'Nejdřív prosím potvrď upozornění a podmínky.');
+        }
+      }
       // General ceiling per account. Every change writes a history row, so unlimited changes could fill the disk;
       // unlimited reads could keep the single database thread busy.
       if (ctx.user) {

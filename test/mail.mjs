@@ -122,3 +122,13 @@ ok((await lj('GET', '/api/me')).user.emailUnverified === false, 'and stays confi
 // Accounts made on the server or by admins never get stuck waiting for confirmation.
 ok((await adm('GET', '/api/me')).user.emailUnverified === false && (await sch('GET', '/api/me')).user.emailUnverified === false,
   'seeded and admin-made accounts count as confirmed');
+
+// --- Registering an address that already has an account must not reveal it (no enumeration) ---
+const dupEmail = `dup-${stamp}@classradar.test`;
+const d1 = jar();
+await d1('POST', '/api/register', { terms: true, adult: true, email: dupEmail, name: 'Dup Prvni', password: 'heslo-pro-test-1', classId: cid });
+const d2 = jar();
+const dupStatus = await code(d2('POST', '/api/register', { terms: true, adult: true, email: dupEmail, name: 'Dup Druhy', password: 'heslo-pro-test-2', classId: cid }));
+ok(dupStatus === 200, 'registering an address that already exists returns the same success, not an "account exists" error');
+ok((await d2('GET', '/api/me')).user === null, 'the second attempt gets no session (cannot act as the account)');
+ok((await mails(dupEmail)).some(m => /zaregistrovat/i.test(m.subject) || /už existuje/i.test(m.text)), 'the real owner is told someone tried to register with their address');

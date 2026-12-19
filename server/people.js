@@ -129,11 +129,15 @@ function register(r, S) {
     db.tx(() => {
       detachTraces(u);
       db.run(`UPDATE users SET name = ?, email = ?, pass_hash = NULL, cal_token = NULL, disabled = 1, last_login = NULL,
-        delete_requested_at = NULL, consent_stats = 0, consent_at = NULL, role = CASE role WHEN 'owner' THEN 'student' ELSE role END WHERE id = ?`,
+        delete_requested_at = NULL, consent_stats = 0, consent_at = NULL, terms_ver = NULL, terms_at = NULL, beta_ack = NULL,
+        role = CASE role WHEN 'owner' THEN 'student' ELSE role END WHERE id = ?`,
         PLACEHOLDER, `deleted-${u.id}@invalid`, u.id);
       db.run('DELETE FROM user_names WHERE user_id = ?', u.id);
       S.audit(null, { target: u.id, text: 'maže osobní údaje účtu' });
     });
+    // secure_delete zeroes the freed bytes in the database file, but in WAL mode the old name still sits in the
+    // write-ahead log until a checkpoint. Flush and truncate it now, so an erased person is really gone from disk.
+    try { db.raw.exec('PRAGMA wal_checkpoint(TRUNCATE)'); } catch { /* another reader holds the WAL; the next checkpoint clears it */ }
   };
 
   function person(id) {

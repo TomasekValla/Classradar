@@ -280,6 +280,10 @@ function seedDemo(loginsFile) {
 
   // The list of accounts this command made: wipe-demo removes exactly these and nothing else.
   db.setSetting('demoUserIds', [...Object.values(made), ...extraUsers].map(u => u.id));
+  // Demo accounts are "already onboarded": they have accepted the current notice/terms (and the pilot stage),
+  // so they behave like real users who signed in long ago and are not stopped by the consent gate.
+  db.run("UPDATE users SET terms_ver = ?, terms_at = datetime('now'), beta_ack = ? WHERE substr(email, -?) = ?",
+    U.TERMS_VERSION, config.beta || null, suffix.length, suffix);
   out('Demo class 3.B filled.');
   return report;
   });
